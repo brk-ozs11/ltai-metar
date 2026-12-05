@@ -1,0 +1,607 @@
+/* --- TEMEL AYARLAR VE KARANLIK MOD --- */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+:root {
+  --bg-widget: #ffffff;
+  --text-primary: #1a1a1a;
+  --text-secondary: #555555;
+  --text-unit: #888888;
+  --border-color: #f0f0f0;
+  --input-bg: #f0f0f0;
+  --compass-text-cardinal: #3c3c43;
+  --compass-text-numeric: #8d8d93;
+  --compass-tick-long: #cacad1;
+  --compass-tick-short-fill: #888;
+  --compass-tick-short-stroke: #ccc;
+  --runway-fill: #333;
+  --runway-stroke: #fff;
+  --wind-arrow-color: #007bff;
+  --wind-info-bg: rgba(0, 0, 0, 0.6);
+  --wind-info-text: #ffffff;
+  --shadow: rgba(0, 0, 0, 0.1);
+  --icon-color: #888888;
+  --flight-badge-vfr: #007bff;
+  --flight-badge-ifr: #e74c3c;
+  --flight-badge-lifr: #9b59b6;
+  --flight-badge-unknown: #95a5a6;
+  --bullet-green: #2ecc71;
+  --bullet-blue: #3498db;
+  --bullet-red: #e74c3c;
+  --bullet-purple: #9b59b6;
+  --text-metar: #007bff;
+  --snow-color: #fff; /* Kar rengi */
+}
+
+body.dark-mode {
+  --bg-widget: #1f1f1f;
+  --text-primary: #e8e8e8;
+  --text-secondary: #a0a0a0;
+  --text-unit: #777777;
+  --border-color: #333333;
+  --input-bg: #333333;
+  --compass-text-cardinal: #e8e8e8;
+  --compass-text-numeric: #777777;
+  --compass-tick-long: #4a4a4a;
+  --compass-tick-short-fill: #4a4a4a;
+  --compass-tick-short-stroke: #4a4a4a;
+  --runway-fill: #4a5568;
+  --runway-stroke: #e8e8e8;
+  --wind-arrow-color: #007bff;
+  --wind-info-bg: rgba(0, 0, 0, 0.7);
+  --wind-info-text: #ffffff;
+  --shadow: rgba(0, 0, 0, 0.4);
+  --icon-color: #777777;
+  --text-metar: #0e86ff;
+  --snow-color: rgba(255,255,255,0.8); /* Karanlık modda kar biraz daha şeffaf */
+}
+/* --- --- */
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto',
+    'Helvetica', Arial, sans-serif;
+  background: transparent;
+  padding: 20px;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow-x: hidden;
+}
+
+.widget-container {
+  background: var(--bg-widget);
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 8px 24px var(--shadow);
+  max-width: 520px;
+  width: 100%;
+  position: relative;
+  border: 1px solid var(--border-color);
+  transition: background 0.3s ease, border-color 0.3s ease,
+    transform 0.3s ease-out;
+  transform-origin: center;
+  /* overflow: hidden KALDİRİLDİ, IŞIKLAR DIŞARI SARKACAK */
+}
+
+.theme-toggle {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--border-color);
+  background: var(--bg-widget);
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  transition: all 0.3s ease;
+  z-index: 10;
+}
+.theme-toggle:hover {
+  transform: scale(1.1);
+}
+
+/* --- ANA YAPI --- */
+.widget-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 20px;
+  text-align: left;
+  padding-right: 50px;
+  transition: color 0.3s ease;
+}
+.raw-metar-display {
+  font-family: monospace;
+  font-size: 11px;
+  color: var(--text-metar);
+  margin-bottom: 16px;
+  word-break: break-all;
+  line-height: 1.4;
+  margin-top: -12px;
+  transition: color 0.3s ease;
+}
+.content-grid {
+  display: grid;
+  grid-template-columns: auto 180px;
+  gap: 24px;
+  margin-bottom: 16px;
+}
+
+/* --- SOL SÜTUN (Veriler) --- */
+.left-column {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+.weather-temp-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.temp-and-desc {
+  display: flex;
+  flex-direction: column;
+}
+
+/* --- Dinamik İkon Stilleri --- */
+.weather-icon-stack {
+  font-size: 36px;
+  width: 40px;
+  height: 40px;
+  line-height: 1;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.weather-icon-stack .icon-base,
+.weather-icon-stack .icon-overlay-flash {
+  position: absolute;
+  transition: color 0.3s ease;
+}
+.weather-icon-stack .bi-question-circle {
+  color: var(--icon-color);
+}
+.condition-clear-day .icon-base { color: #ffc300; }
+.condition-clear-night .icon-base { color: #bdc3c7; }
+.condition-sct .icon-base,
+.condition-bkn .icon-base,
+.condition-ovc .icon-base { color: #bdc3c7; }
+.condition-fg .icon-base,
+.condition-hz .icon-base { color: #95a5a6; }
+.condition-ra .icon-base { color: #007bff; }
+.condition-dz .icon-base { color: #5dade2; }
+.condition-sn .icon-base { color: #aed6f1; }
+.condition-tsra .icon-base {
+  color: #6c757d;
+}
+.condition-tsra .icon-overlay-flash {
+  color: #ffc300;
+  animation: flash 1.5s infinite;
+  transform: translateY(12px) scale(0.6);
+}
+@keyframes flash {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+/* --- --- */
+
+.temperature-display {
+  display: flex;
+  align-items: baseline;
+  line-height: 1;
+}
+.large-value {
+  font-size: 32px;
+  font-weight: 500;
+  color: var(--text-primary);
+  transition: color 0.3s ease;
+}
+.unit {
+  font-size: 18px;
+  color: var(--text-unit);
+  margin-left: 2px;
+  transition: color 0.3s ease;
+}
+.weather-description {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin-top: -2px;
+  transition: color 0.3s ease;
+}
+.flight-category-badge {
+  padding: 5px 14px;
+  border-radius: 18px;
+  font-weight: 700;
+  font-size: 14px;
+  color: white;
+  text-align: center;
+  display: inline-block;
+  margin-bottom: 8px;
+  width: fit-content;
+}
+.flight-category-badge.VFR { background-color: var(--flight-badge-vfr); }
+.flight-category-badge.MVFR { background-color: var(--flight-badge-vfr); }
+.flight-category-badge.IFR { background-color: var(--flight-badge-ifr); }
+.flight-category-badge.LIFR { background-color: var(--flight-badge-lifr); }
+.flight-category-badge.--- { background-color: var(--flight-badge-unknown); }
+.data-item .bullet {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: #cacad1;
+  flex-shrink: 0;
+}
+.data-item .bullet.green { background-color: var(--bullet-green); }
+.data-item .bullet.blue { background-color: var(--bullet-blue); }
+.data-item .bullet.red { background-color: var(--bullet-red); }
+.data-item .bullet.purple { background-color: var(--bullet-purple); }
+.data-item {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--text-primary);
+  transition: color 0.3s ease;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.data-item .bi {
+  font-size: 14px;
+  color: var(--icon-color);
+  width: 16px;
+  flex-shrink: 0;
+}
+.data-separator {
+  color: var(--text-unit);
+  font-size: 14px;
+  font-weight: 400;
+}
+.cloud-layers-container {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* --- SAĞ SÜTUN (Pusula) --- */
+.right-column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.compass-container {
+  position: relative;
+  width: 200px;
+  height: 200px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.compass-svg-container {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+}
+.compass-svg-container svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.runway-svg-container {
+  position: absolute;
+  z-index: 1;
+  width: 24px;
+  height: 140px;
+  transition: transform 0.5s ease; 
+}
+.runway-svg-container svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  preserveAspectRatio: 'none';
+}
+
+.wind-arrow-container {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  transition: transform 0.5s ease;
+  transform-origin: center;
+}
+.wind-arrow-svg {
+  width: 100%;
+  height: 100%;
+  stroke: var(--wind-arrow-color);
+  fill: var(--wind-arrow-color);
+  transform: scale(0.6);
+  filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.7));
+}
+.wind-arrow-svg line {
+  stroke: var(--wind-arrow-color);
+  transition: stroke 0.3s ease;
+}
+.wind-arrow-svg path {
+  fill: var(--wind-arrow-color);
+  transition: fill 0.3s ease;
+}
+.wind-info {
+  background: var(--wind-info-bg);
+  color: var(--wind-info-text);
+  padding: 5px 12px;
+  border-radius: 16px;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: monospace;
+  text-align: center;
+  border: none;
+  transition: all 0.3s ease;
+  z-index: 3;
+}
+
+/* --- Alt Bilgi ve Kontrol Stilleri --- */
+.footer-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap; 
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-color);
+  transition: all 0.3s ease;
+}
+
+.last-update {
+  color: var(--text-secondary);
+  font-size: 10px;
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none; 
+}
+
+.controls-container {
+  display: flex;
+  gap: 6px;
+}
+
+.airport-selector-container {
+  display: flex;
+  gap: 4px;
+}
+
+#airportSelector,
+#otherAirportInput,
+#sizeSelector {
+  font-size: 10px;
+  background-color: var(--input-bg);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  padding: 3px 6px;
+}
+#otherAirportInput {
+  width: 100px;
+}
+
+.hidden {
+  display: none;
+}
+/* --- --- */
+
+
+/* Mobil Uyum */
+@media (max-width: 500px) {
+  .content-grid {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+  .widget-container {
+    padding: 20px;
+  }
+  .compass-container {
+    width: 220px;
+    height: 220px;
+  }
+  .left-column {
+    align-items: center;
+  }
+  .weather-temp-row {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .temp-and-desc {
+    align-items: center;
+  }
+  .footer-container {
+    flex-direction: column-reverse;
+    align-items: center;
+    gap: 10px;
+  }
+  .controls-container {
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+}
+
+
+
+/* --- CHRISTMAS STYLE START (DÜZELTİLDİ) --- */
+.christmas-lights {
+  position: absolute;
+  top: -15px; /* Yukarıya taşı */
+  left: -24px; /* Widget padding'ini yok saymak için sola çek */
+  width: calc(100% + 48px); /* Tam genişlik + padding telafisi */
+
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  text-align: center;
+  white-space: nowrap;
+
+  z-index: 10; /* Her şeyin üstünde olsun */
+  pointer-events: none;
+  height: 40px;
+  display: flex;
+  justify-content: space-evenly;
+}
+
+.christmas-lights li {
+  position: relative;
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  margin: 0 10px;
+  background: #fff;
+  list-style: none;
+  border-top: 2px solid #2c3e50; 
+  animation-fill-mode: both;
+  animation-iteration-count: infinite;
+}
+
+/* Işıkların animasyon süreleri */
+.christmas-lights li:nth-child(odd) {
+  animation-duration: 1.8s;
+  transform: translateY(2px);
+}
+.christmas-lights li:nth-child(even) {
+  animation-duration: 1.4s;
+  transform: translateY(-2px);
+}
+
+/* Işık Renkleri ve Flash Efektleri */
+.christmas-lights li:nth-child(4n+1) {
+  background: #ff2400;
+  box-shadow: 0px 5px 24px 3px rgba(255, 36, 0, 0.5);
+  animation-name: flash-1;
+}
+.christmas-lights li:nth-child(4n+2) {
+  background: #fdb813;
+  box-shadow: 0px 5px 24px 3px rgba(253, 184, 19, 0.5);
+  animation-name: flash-2;
+}
+.christmas-lights li:nth-child(4n+3) {
+  background: #00c3ff;
+  box-shadow: 0px 5px 24px 3px rgba(0, 195, 255, 0.5);
+  animation-name: flash-3;
+}
+.christmas-lights li:nth-child(4n+4) {
+  background: #00ff5e;
+  box-shadow: 0px 5px 24px 3px rgba(0, 255, 94, 0.5);
+  animation-name: flash-1;
+}
+
+/* Animasyonlar */
+@keyframes flash-1 {
+  0%, 100% { opacity: 1; box-shadow: 0px 5px 24px 3px currentColor; }
+  50% { opacity: 0.4; box-shadow: none; }
+}
+@keyframes flash-2 {
+  0%, 100% { opacity: 0.4; box-shadow: none; }
+  50% { opacity: 1; box-shadow: 0px 5px 24px 3px currentColor; }
+}
+@keyframes flash-3 {
+  0%, 100% { opacity: 0.8; }
+  50% { opacity: 0.3; }
+}
+
+/* Karanlık Mod Uyumu: Kablo Rengi */
+body.dark-mode .christmas-lights li {
+    border-top: 2px solid #555;
+}
+/* --- CHRISTMAS STYLE END --- */
+
+
+/* --- SNOW EFFECT START (GİZLEME BURAYA TAŞINDI) --- */
+.snow-container {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+
+  /* BU KISIM YENİ: Kar tanelerini burada hapsediyoruz */
+  overflow: hidden;
+  border-radius: 12px;
+
+  pointer-events: none;
+  z-index: 1; /* Işıkların altında, arka planın üstünde */
+}
+
+.snow {
+  position: absolute;
+  top: -10px;
+  background: var(--snow-color);
+  border-radius: 50%;
+  opacity: 0.8;
+  animation: snowfall linear infinite;
+}
+
+@keyframes snowfall {
+  0% {
+    transform: translateY(-10px) translateX(0);
+    opacity: 1;
+  }
+  50% {
+     opacity: 0.8;
+     transform: translateY(50vh) translateX(20px); /* Yarı yolda hafif sağa kayma */
+  }
+  100% {
+    transform: translateY(100vh) translateX(0); /* Dibe varış */
+    opacity: 0.3;
+  }
+}
+
+/* Kar Tanelerinin Rastgeleliği */
+.snow:nth-child(1) { left: 5%; width: 5px; height: 5px; animation-duration: 7s; animation-delay: 0s; }
+.snow:nth-child(2) { left: 12%; width: 3px; height: 3px; animation-duration: 9s; animation-delay: 1s; }
+.snow:nth-child(3) { left: 18%; width: 4px; height: 4px; animation-duration: 6s; animation-delay: 2s; }
+.snow:nth-child(4) { left: 25%; width: 6px; height: 6px; animation-duration: 11s; animation-delay: 0.5s; }
+.snow:nth-child(5) { left: 31%; width: 3px; height: 3px; animation-duration: 8s; animation-delay: 3s; }
+.snow:nth-child(6) { left: 38%; width: 5px; height: 5px; animation-duration: 10s; animation-delay: 1.5s; }
+.snow:nth-child(7) { left: 45%; width: 4px; height: 4px; animation-duration: 7.5s; animation-delay: 2.5s; }
+.snow:nth-child(8) { left: 52%; width: 3px; height: 3px; animation-duration: 9.5s; animation-delay: 0.8s; }
+.snow:nth-child(9) { left: 59%; width: 5px; height: 5px; animation-duration: 6.5s; animation-delay: 3.5s; }
+.snow:nth-child(10) { left: 66%; width: 6px; height: 6px; animation-duration: 12s; animation-delay: 1.2s; }
+.snow:nth-child(11) { left: 73%; width: 3px; height: 3px; animation-duration: 8.5s; animation-delay: 4s; }
+.snow:nth-child(12) { left: 80%; width: 4px; height: 4px; animation-duration: 10.5s; animation-delay: 2.2s; }
+.snow:nth-child(13) { left: 87%; width: 5px; height: 5px; animation-duration: 7s; animation-delay: 0.3s; }
+.snow:nth-child(14) { left: 94%; width: 3px; height: 3px; animation-duration: 9s; animation-delay: 3.8s; }
+.snow:nth-child(15) { left: 2%; width: 4px; height: 4px; animation-duration: 11.5s; animation-delay: 1.8s; }
+.snow:nth-child(16) { left: 9%; width: 5px; height: 5px; animation-duration: 6s; animation-delay: 4.5s; }
+.snow:nth-child(17) { left: 16%; width: 3px; height: 3px; animation-duration: 8s; animation-delay: 2.8s; }
+.snow:nth-child(18) { left: 23%; width: 6px; height: 6px; animation-duration: 10s; animation-delay: 0.6s; }
+.snow:nth-child(19) { left: 30%; width: 4px; height: 4px; animation-duration: 7s; animation-delay: 3.2s; }
+.snow:nth-child(20) { left: 37%; width: 3px; height: 3px; animation-duration: 9s; animation-delay: 1.4s; }
+.snow:nth-child(21) { left: 44%; width: 5px; height: 5px; animation-duration: 11s; animation-delay: 4.2s; }
+.snow:nth-child(22) { left: 51%; width: 4px; height: 4px; animation-duration: 6.5s; animation-delay: 2s; }
+.snow:nth-child(23) { left: 58%; width: 3px; height: 3px; animation-duration: 8.5s; animation-delay: 0.9s; }
+.snow:nth-child(24) { left: 65%; width: 6px; height: 6px; animation-duration: 10.5s; animation-delay: 3.6s; }
+.snow:nth-child(25) { left: 72%; width: 5px; height: 5px; animation-duration: 7.5s; animation-delay: 1.6s; }
+.snow:nth-child(26) { left: 79%; width: 3px; height: 3px; animation-duration: 9.5s; animation-delay: 4.8s; }
+.snow:nth-child(27) { left: 86%; width: 4px; height: 4px; animation-duration: 12s; animation-delay: 2.4s; }
+.snow:nth-child(28) { left: 93%; width: 5px; height: 5px; animation-duration: 8s; animation-delay: 0.4s; }
+.snow:nth-child(29) { left: 1%; width: 3px; height: 3px; animation-duration: 10s; animation-delay: 3.4s; }
+.snow:nth-child(30) { left: 98%; width: 4px; height: 4px; animation-duration: 7s; animation-delay: 1.9s; }
+/* --- SNOW EFFECT END --- */
+
+
+

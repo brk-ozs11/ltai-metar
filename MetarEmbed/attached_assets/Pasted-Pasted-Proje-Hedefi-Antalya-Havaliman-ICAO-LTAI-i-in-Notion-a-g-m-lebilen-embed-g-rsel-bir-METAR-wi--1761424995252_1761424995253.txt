@@ -1,0 +1,74 @@
+Pasted-Proje-Hedefi-Antalya-Havaliman-ICAO-LTAI-i-in-Notion-a-g-m-lebilen-embed-g-rsel-bir-METAR-wi-1761424560178_1761424560178.txt
+Proje Hedefi: Antalya Havalimanı (ICAO: LTAI) için, Notion'a gömülebilen (embed) görsel bir METAR widget'ı oluştur.
+
+Tasarım Gereksinimleri: Widget'ın tasarımı ekteki ekran görüntüsüne benzemelidir. Ana bileşenler şunlar olmalı:
+
+Başlık: "METAR Antalya International Airport"
+
+Sol Sütun (Veri Alanı):
+
+Dinamik Hava Durumu İkonu (örn: bulutlu, güneşli, yağmurlu)
+
+Sıcaklık (örn: "21 °C")
+
+Uçuş Kategorisi (örn: "MVFR", "VFR" - renkli bir kutu içinde)
+
+Görüş mesafesi (örn: "10 km+")
+
+Bulut Tavanı (Ceiling) (örn: "2,200 ft")
+
+Gündoğumu saati (örn: "07:13")
+
+Basınç (örn: "1014 hPa")
+
+Bağıl Nem (örn: "83% RH")
+
+Sağ Sütun (Pusula Alanı):
+
+Statik bir pusula kadranı (N, E, S, W harfleriyle).
+
+Kadranın ortasında statik, dikey bir pist grafiği (18/36).
+
+Bu kadranın üzerinde, rüzgar yönüne göre dinamik olarak dönen bir rüzgar oku.
+
+En altta rüzgar bilgisini gösteren bir metin kutusu (örn: "030° 6 kt").
+
+Teknik Gereksinimler (ÇOK ÖNEMLİ):
+
+Platform: Bu widget'ı Replit üzerinde bir Node.js sunucusu olarak kurmalısın.
+
+API Anahtarı: AVWX API anahtarını (DCC56OgpZhY1aBUHyouhmOEuF9cUp6xYoJx-DKwi6Dk) Replit'in "Secrets" (Gizli Anahtarlar) bölümüne AVWX_API_KEY adıyla kaydetmelisin. Bu anahtar ASLA tarayıcı (istemci) tarafındaki script.js kodunda görünmemelidir.
+
+CORS Çözümü (Backend):
+
+Bir index.js (Node.js) sunucu dosyası oluştur. Bu sunucu express ve node-fetch kullanmalıdır.
+
+Sunucu, /weatherdata adında bir API endpoint'i oluşturmalıdır.
+
+Tüm harici API çağrıları (AVWX ve Gündoğumu) sadece bu sunucu (backend) üzerinden yapılmalıdır.
+
+Widget'ın HTML/CSS/JS dosyalarını sunmak için bir public klasörü kullanmalısın.
+
+Veri Kaynakları (Backend'den çağrılacak):
+
+METAR Verisi: https://avwx.rest/api/metar/LTAI adresinden, "Secrets"e kaydettiğin API anahtarını Authorization: TOKEN ... başlığıyla kullanarak veriyi çek. Bu, sıcaklık, basınç, rüzgar, görüş, bulutlar ve uçuş kategorisini (flight_rules) sağlar.
+
+Gündoğumu Verisi: https://api.sunrise-sunset.org/json?lat=36.8987&lng=30.8005&formatted=0&date=today adresinden gündoğumu verisini çek.
+
+/weatherdata endpoint'i, bu iki API'den gelen veriyi birleştirip istemciye (frontend'e) tek bir JSON olarak göndermelidir.
+
+Hesaplamalar (Backend veya Frontend):
+
+Bağıl Nem (RH): AVWX'ten gelen sıcaklık (temperature.value) ve çiy noktası (dewpoint.value) verilerini kullanarak bağıl nemi hesaplamalısın.
+
+Gündoğumu Saati: Gündoğumu API'sinden gelen UTC saati, "Europe/Istanbul" saat dilimine göre "HH:MM" formatına çevirmelisin.
+
+İstemci (Frontend - public klasörü):
+
+index.html: Widget'ın HTML iskeletini oluştur.
+
+style.css: Ekran görüntüsündeki gibi görünmesi için CSS kodlarını yaz.
+
+script.js: Sayfa yüklendiğinde ve her 15 dakikada bir, harici API'leri değil, sadece kendi sunucundaki /weatherdata endpoint'ini fetch() ile çağırmalıdır. Gelen JSON verisiyle HTML'deki tüm dinamik alanları (rüzgar oku transform: rotate(), sıcaklık metni vb.) güncellemelidir.
+
+Çıktı: Bana bu Replit projesinin canlı sunucu URL'ini ver. Bu URL'i Notion'da /embed komutuyla gömeceğim.
